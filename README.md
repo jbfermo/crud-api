@@ -47,8 +47,11 @@ crud-api/
 ├── main.py
 ├── requirements.txt
 ├── README.md
-└── swagger-screenshot.png
-```
+└── screenshots 
+     ├── full-docs-screenshot.png
+     ├── sample_get_tasks_1.png
+     └── sample_get_tasks_2.png
+``` 
 
 ---
 
@@ -222,22 +225,11 @@ Example:
 ### `GET /tasks/{task_id}`
 
 ```bash
-curl -i http://localhost:8000/tasks/1
+curl -i http://localhost:8000/tasks/2
 ```
 
-Expected response:
-
-```text
-HTTP/1.1 200 OK
-```
-
-```json
-{
-  "id": 1,
-  "title": "Learn FastAPI",
-  "done": false
-}
-```
+Actual Response:
+![Screenshot](screenshots/image.png)
 
 ### Task Not Found
 
@@ -503,7 +495,8 @@ The full CRUD cycle was tested through Swagger UI.
 
 ## Swagger Screenshot
 
-![Swagger UI](swagger-screenshot.png)
+
+![Swagger UI](screenshots/full_docs_screenshot.png)
 
 ---
 

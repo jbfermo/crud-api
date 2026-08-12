@@ -40,7 +40,7 @@ def get_tasks():
     return tasks
 
 @app.get("/tasks/{task_id}")
-def create_task(task_id: int):
+def get_a_task(task_id: int):
     task = next((task for task in tasks if task["id"] == task_id), None)
     if task:
         return task
@@ -60,3 +60,39 @@ def create_task(task: dict):
     }
     tasks.append(new_task)
     return new_task  
+
+@app.put("/tasks/{task_id}")
+def update_task(task_id: int, task: dict):
+    for i, t in enumerate(tasks):
+
+        if not task:
+            return JSONResponse(status_code=400, content={"error": "No data provided for update"})
+
+        # Title was provided but is empty
+        if "title" in task and (
+            not isinstance(task["title"], str)
+            or not task["title"].strip()
+        ):
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Task title cannot be empty"}
+            )
+                                                          
+        if t["id"] == task_id:
+            if "title" in task:
+                t["title"] = task["title"]
+            if "done" in task:
+                t["done"] = task["done"]
+            tasks[i] = t
+            return t
+    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+
+@app.delete("/tasks/{task_id}")
+def delete_task(task_id: int):
+    for i, t in enumerate(tasks):
+        if t["id"] == task_id:
+
+        
+            del tasks[i]
+            return JSONResponse(status_code=204, content={"message": f"Task {task_id} deleted"})
+    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})  

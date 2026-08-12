@@ -493,11 +493,14 @@ Swagger UI provides a **Try it out** button for each endpoint, allowing the API 
 
 The full CRUD cycle was tested through Swagger UI.
 
-## Swagger Screenshot
+## Swagger Screenshots
 
-
+The full docs:
 ![Swagger UI](screenshots/full_docs_screenshot.png)
 
+Example: Description for Get Tasks
+![Example](screenshots/sample_get_tasks_1.png)
+![Example](screenshots/sample_get_tasks_2.png)
 ---
 
 # HTTP Status Codes

@@ -68,7 +68,7 @@ Make sure you have:
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR-GITHUB-REPOSITORY-URL>
+git clone https://github.com/jbfermo/crud-api.git
 cd crud-api
 ```
 

@@ -541,6 +541,31 @@ This is intentional for this assignment. Database persistence will be introduced
 
 ---
 
+# Exploring the Database with SQL
+
+I opened `tasks.db` in DB Browser for SQLite and ran this query in the Execute SQL tab:
+
+```sql
+DELETE FROM tasks WHERE done = 1;
+```
+
+DB Browser reported `5 rows affected`, meaning all 5 completed tasks were deleted. After clicking **Write Changes**, I ran `GET /tasks` and the API returned an empty list immediately, with no server restart:
+
+```bash
+curl.exe -i http://localhost:8000/tasks
+```
+
+```text
+HTTP/1.1 200 OK
+content-type: application/json
+
+[]
+```
+
+This shows the API and DB Browser read the same `tasks.db` file, so there is one source of truth.
+
+---
+
 # Testing
 
 The API was tested in two ways.

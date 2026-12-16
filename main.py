@@ -71,20 +71,26 @@ def read_root():
 def health_check():
     return {"status": "ok"} 
 
+#Turn database row into a dictionary, converting done (0/1) to a boolean    
+def row_to_task(row):
+    return {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+
 @app.get("/tasks", description="Retrieves all tasks")
 def get_tasks():
     #return tasks
     conn = get_connection()
-    rows = conn.execute("SELECT id, title, done FROM tasks ORDER BY id").fetchall()
+    rows = conn.execute("SELECT * FROM tasks").fetchall()
     conn.close()
-    return [{"id": r["id"], "title": r["title"], "done": bool(r["done"])} for r in rows]
+    return [row_to_task(row) for row in rows]
 
 @app.get("/tasks/{task_id}", description="Retrieves a specific task by its ID")
 def get_a_task(task_id: int):
-    task = next((task for task in tasks if task["id"] == task_id), None)
-    if task:
-        return task
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})  
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    conn.close()
+    if row is None:
+        return JSONResponse(status_code=404, content={"error": "Task not found"})
+    return row_to_task(row)
 
 @app.post("/tasks", status_code=201, description="Creates a new task")
 def create_task(task: dict):

@@ -1,5 +1,41 @@
 from fastapi import FastAPI
+import sqlite3
 from fastapi.responses import JSONResponse
+
+#path to the database file
+DB_file = "tasks.db"
+
+def get_connection():
+    conn = sqlite3.connect(DB_file)
+    conn.row_factory = sqlite3.Row
+    return conn 
+    
+def init_db():
+    with get_connection() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS tasks (
+                id    INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                done  INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
+        count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+        if count == 0:
+            conn.executemany(
+                "INSERT INTO tasks (title,done) VALUES (?, ?)",
+                [
+                    ("finish book", 1),
+                    ("prepare for job interview", 0),
+                    ("build crud API", 0),
+                ],
+            )
+    conn.close()
+
+
+init_db()
+
 
 app = FastAPI(
     title="Task API",
@@ -37,7 +73,11 @@ def health_check():
 
 @app.get("/tasks", description="Retrieves all tasks")
 def get_tasks():
-    return tasks
+    #return tasks
+    conn = get_connection()
+    rows = conn.execute("SELECT id, title, done FROM tasks ORDER BY id").fetchall()
+    conn.close()
+    return [{"id": r["id"], "title": r["title"], "done": bool(r["done"])} for r in rows]
 
 @app.get("/tasks/{task_id}", description="Retrieves a specific task by its ID")
 def get_a_task(task_id: int):

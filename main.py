@@ -94,18 +94,19 @@ def get_a_task(task_id: int):
 
 @app.post("/tasks", status_code=201, description="Creates a new task")
 def create_task(task: dict):
-    if "title" not in task or not task["title"].strip():
+    title = task.get("title")
+    if not isinstance(title, str) or not title.strip():
         return JSONResponse(status_code=400, content={"error": "Task title is required"})
 
-    new_id = max(task["id"] for task in tasks) + 1
+    conn = get_connection()
+    cursor = conn.execute(
+        "INSERT INTO tasks (title, done) VALUES (?, ?)", (title, 0)
+    )
+    conn.commit()
+    new_id = cursor.lastrowid
+    conn.close()
 
-    new_task = {
-        "id": new_id,
-        "title": task.get("title"),
-        "done": False
-    }
-    tasks.append(new_task)
-    return new_task  
+    return {"id": new_id, "title":title, "done": False}
 
 @app.put("/tasks/{task_id}", description="Updates an existing task")
 def update_task(task_id: int, task: dict):

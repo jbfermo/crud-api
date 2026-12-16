@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 import sqlite3
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 #path to the database file
 DB_file = "tasks.db"
@@ -110,36 +110,49 @@ def create_task(task: dict):
 
 @app.put("/tasks/{task_id}", description="Updates an existing task")
 def update_task(task_id: int, task: dict):
-    for i, t in enumerate(tasks):
 
-        if not task:
-            return JSONResponse(status_code=400, content={"error": "No data provided for update"})
 
-        # Title was provided but is empty
-        if "title" in task and (
-            not isinstance(task["title"], str)
-            or not task["title"].strip()
-        ):
+    if not task:
+        return JSONResponse(status_code=400, content={"error": "No data provided for update"})
+
+    # Title was provided but is empty
+    if "title" in task and (not isinstance(task["title"], str) or not task["title"].strip()):
             return JSONResponse(
                 status_code=400,
                 content={"error": "Task title cannot be empty"}
             )
-                                                          
-        if t["id"] == task_id:
-            if "title" in task:
-                t["title"] = task["title"]
-            if "done" in task:
-                t["done"] = task["done"]
-            tasks[i] = t
-            return t
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+
+    if "done" in task and not isinstance(task["done"], bool):
+        return JSONResponse(status_code=400, content={"error": "Task done must be true or false"})
+
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if row is None:
+        conn.close()
+        return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+
+    #Keep current value for any field that request didn't send
+    new_title = task.get("title", row["title"])
+    new_done = int(task["done"]) if "done" in task else row["done"]
+
+    conn.execute(
+        "UPDATE tasks SET title = ?, done = ? WHERE id = ?",
+        (new_title, new_done, task_id),
+    )
+    conn.commit()
+    conn.close()
+
+    return {"id": task_id, "title": new_title, "done": bool(new_done)}
+                                        
 
 @app.delete("/tasks/{task_id}", description="Deletes a specific task by its ID")
 def delete_task(task_id: int):
-    for i, t in enumerate(tasks):
-        if t["id"] == task_id:
+    conn = get_connection()
+    cursor = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
 
-        
-            del tasks[i]
-            return JSONResponse(status_code=204, content={"message": f"Task {task_id} deleted"})
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})  
+    if deleted == 0:
+        return JSONResponse(status_code=404, content={"error": "Task not found"})
+    return Response(status_code=204)

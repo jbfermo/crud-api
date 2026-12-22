@@ -11,7 +11,17 @@ The API demonstrates the four basic CRUD operations:
 - **Update** — `PUT`
 - **Delete** — `DELETE`
 
-The application uses in-memory storage, so tasks are reset whenever the server restarts.
+Tasks are stored in a local SQLite database, so they survive server restarts.
+
+## Quick Start
+
+One command starts the project:
+
+```bash
+uvicorn main:app --reload
+```
+
+The SQLite database (`tasks.db`) is created automatically on startup — no extra setup is needed. (Just install the dependencies first: `pip install -r requirements.txt`.)
 
 ---
 
@@ -25,7 +35,7 @@ The application uses in-memory storage, so tasks are reset whenever the server r
 - Input validation
 - Appropriate HTTP status codes
 - Interactive Swagger UI documentation
-- In-memory task storage
+- Persistent storage with SQLite (single-file database)
 - REST-style API endpoints
 
 ---
@@ -35,6 +45,7 @@ The application uses in-memory storage, so tasks are reset whenever the server r
 - Python 3.10+
 - FastAPI
 - Uvicorn
+- SQLite
 - Swagger UI / OpenAPI
 - Git & GitHub
 
@@ -47,10 +58,12 @@ crud-api/
 ├── main.py
 ├── requirements.txt
 ├── README.md
+├── tasks.db                  # auto-created on first run (git-ignored)
 └── screenshots 
      ├── full-docs-screenshot.png
      ├── sample_get_tasks_1.png
-     └── sample_get_tasks_2.png
+     ├── sample_get_tasks_2.png
+     └── db-browser-screenshot.png 
 ``` 
 
 ---
@@ -78,11 +91,15 @@ cd crud-api
 pip install -r requirements.txt
 ```
 
-### 3. Run the API
+### 3. Start the project
+
+One command to start the project:
 
 ```bash
 uvicorn main:app --reload
 ```
+
+The `tasks.db` database file is created automatically the first time the app starts, so no further setup is needed.
 
 The API will be available at:
 
@@ -119,8 +136,8 @@ Each task has the following structure:
 ```json
 {
   "id": 1,
-  "title": "Learn FastAPI",
-  "done": false
+  "title": "finish book",
+  "done": true
 }
 ```
 
@@ -202,18 +219,18 @@ Example:
 [
   {
     "id": 1,
-    "title": "Learn FastAPI",
-    "done": false
+    "title": "finish book",
+    "done": true
   },
   {
     "id": 2,
-    "title": "Build CRUD API",
+    "title": "prepare for job interview",
     "done": false
   },
   {
     "id": 3,
-    "title": "Test API",
-    "done": true
+    "title": "build crud API",
+    "done": false
   }
 ]
 ```
@@ -517,50 +534,65 @@ The API uses HTTP status codes to communicate the result of each request.
 
 ---
 
-# Data Storage
+# Database Storage (SQLite)
 
-This project intentionally uses **in-memory storage** instead of a database.
+Tasks are stored in a local **SQLite** database instead of in memory.
 
-Tasks are stored in a Python list while the server is running.
+## Why SQLite?
 
-For example:
+- **Single file** — the entire database lives in one file (`tasks.db`), which is easy to back up, share, and inspect.
+- **Zero setup** — SQLite uses Python's built-in `sqlite3` module, so there is no database server to install, configure, or run.
+- **Survives restarts** — data is written to disk, so tasks persist even after the server stops, unlike the in-memory version of this project.
 
-```python
-tasks = [
-    {
-        "id": 1,
-        "title": "Learn FastAPI",
-        "done": False
-    }
-]
+## Where the database file lives
+
+The database file is `tasks.db`, located in the project root (`crud-api/tasks.db`).
+
+- It is **created automatically** the first time the app runs (`init_db()` runs on startup).
+- It is **git-ignored** (`*.db` in `.gitignore`), so it is *not* committed to Git. Every fresh clone has no `tasks.db`; the API recreates it — and seeds three sample tasks into it — on the first run.
+- Deleting `tasks.db` and restarting the server starts over with a clean database.
+
+The table schema:
+
+```sql
+CREATE TABLE IF NOT EXISTS tasks (
+    id    INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    done  INTEGER NOT NULL DEFAULT 0
+);
 ```
 
-Because the data is stored only in memory, all newly created or updated tasks are lost when the server is restarted.
-
-This is intentional for this assignment. Database persistence will be introduced in a later stage.
+Each request opens a connection to the same `tasks.db` file, so the API and DB Browser for SQLite always read the same data.
 
 ---
 
-# Exploring the Database with SQL
+# Exploring the Database with SQL (Stage 4)
+
+
+![DB Browser for SQLite with tasks.db open](screenshots/database_screenshot.png)
 
 I opened `tasks.db` in DB Browser for SQLite and ran this query in the Execute SQL tab:
 
 ```sql
 DELETE FROM tasks WHERE done = 1;
 ```
+![Sql command run on tasks.db](screenshots/sql_query_1.png)
 
-DB Browser reported `5 rows affected`, meaning all 5 completed tasks were deleted. After clicking **Write Changes**, I ran `GET /tasks` and the API returned an empty list immediately, with no server restart:
+DB Browser reported `1 rows affected`, meaning the only completed task was deleted. 
+
+![Sql table view for command on tasks.db](screenshots/sql_query_1.png)
+It may also be observed in the table view on SQLite. 
+
+
+
+
+After clicking **Write Changes**, I ran `GET /tasks` and the API returned an empty list immediately, with no server restart:
 
 ```bash
 curl.exe -i http://localhost:8000/tasks
 ```
 
-```text
-HTTP/1.1 200 OK
-content-type: application/json
-
-[]
-```
+![Sql table view for command on tasks.db](screenshots/api_return.png)
 
 This shows the API and DB Browser read the same `tasks.db` file, so there is one source of truth.
 
@@ -583,7 +615,7 @@ HTTP/1.1 200 OK
 content-type: application/json
 ...
 
-{"id":1,"title":"Learn FastAPI","done":false}
+{"id":1,"title":"finish book","done":true}
 ```
 
 ## 2. Swagger UI
@@ -602,7 +634,6 @@ The complete CRUD cycle works through both methods.
 
 This is a foundational CRUD API, so it intentionally does not include:
 
-- Database persistence
 - Authentication
 - User accounts
 - Pagination
@@ -617,7 +648,6 @@ The main goal is to understand the request → response cycle and the fundamenta
 
 Possible future improvements include:
 
-- Add a database
 - Add user authentication
 - Add filtering with query parameters
 - Add search
@@ -640,7 +670,7 @@ This project fulfills the requirements for **BE-01 — Build Your First CRUD API
 - [x] POST `/tasks`
 - [x] PUT `/tasks/{task_id}`
 - [x] DELETE `/tasks/{task_id}`
-- [x] In-memory storage
+- [x] SQLite persistence
 - [x] Correct HTTP status codes
 - [x] Input validation
 - [x] 404 error handling

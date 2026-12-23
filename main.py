@@ -1,6 +1,12 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 import sqlite3
 from fastapi.responses import JSONResponse, Response
+import repository
+
 
 #path to the database file
 DB_file = "tasks.db"
@@ -35,6 +41,7 @@ def init_db():
 
 
 init_db()
+repository.init_db()
 
 
 app = FastAPI(

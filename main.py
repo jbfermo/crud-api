@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, Response
 import repository
 import supabase_client
 import auth
+import gates
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,6 +24,7 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+app.include_router(gates.router)
 
 # A missing or non-object JSON body is a 400, not FastAPI's default 422
 @app.exception_handler(RequestValidationError)

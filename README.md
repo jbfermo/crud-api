@@ -25,6 +25,22 @@ The SQLite database (`tasks.db`) is created automatically on startup — no extr
 
 ---
 
+## Run Postgres
+
+Start PostgreSQL in Docker (first time):
+
+```bash
+docker run --name taskdb -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql -d postgres:18
+```
+
+After that, start the existing container with:
+
+```bash
+docker start taskdb
+```
+
+---
+
 ## Features
 
 - Create tasks

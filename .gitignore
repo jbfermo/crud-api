@@ -4,3 +4,6 @@ __pycache__/
 body.json
 *.db
 tasks.db
+.env
+.venv*/
+.node_modules/

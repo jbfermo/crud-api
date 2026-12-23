@@ -19,3 +19,7 @@ def check_connection():
         timeout=10,
     )
     response.raise_for_status()
+
+def new_client():
+    # A fresh client per request, so one user's session is never shared with another
+    return create_client(SUPABASE_URL, SUPABASE_KEY)

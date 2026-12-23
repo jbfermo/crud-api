@@ -1,16 +1,26 @@
-# Task API
+# Task API with Supabase Auth
 
-A CRUD API for a to-do list, built with Python and FastAPI, storing tasks in PostgreSQL. The app and database run together with Docker Compose.
+A FastAPI app with a to-do CRUD API stored in PostgreSQL, plus sign up, log in, log out and protected routes using Supabase Auth. The app and database run together with Docker Compose.
+
+## Setup
+
+You need Git, Docker Desktop (or Podman) and a free Supabase project.
+
+1. In Supabase, turn off **Authentication → Sign In / Providers → Email → Confirm email** (for this practice project only).
+2. Clone the branch and create your `.env`:
+
+```bash
+git clone -b a4-auth https://github.com/jbfermo/crud-api.git
+cd crud-api
+cp .env.example .env
+```
+
+3. In `.env`, set your Supabase URL and publishable key.
 
 ## Run it
 
-You need Git and Docker Desktop (or Podman).
-
 ```bash
-git clone https://github.com/jbfermo/crud-api.git
-cd crud-api
-cp .env.example .env
-docker compose up
+docker compose up --build
 ```
 
 The API is at http://localhost:3000 and Swagger UI at http://localhost:3000/docs. The table is created on startup, and three example tasks are seeded when it is empty.
@@ -19,18 +29,36 @@ The API is at http://localhost:3000 and Swagger UI at http://localhost:3000/docs
 
 ## Configuration
 
-Set these in `.env` (see `.env.example`). `.env` is git-ignored.
+`.env` is git-ignored.
 
 | Variable | Purpose |
 |---|---|
 | `POSTGRES_USER` | Database user |
-| `POSTGRES_PASSWORD` | Database password (avoid `@ : / # ? $`, which break the connection URL or Compose substitution) |
+| `POSTGRES_PASSWORD` | Database password (avoid `@ : / # ? $`) |
 | `POSTGRES_DB` | Database name |
-| `DATABASE_URL` | Used only when running the app outside Docker; Compose builds its own with host `db` |
+| `DATABASE_URL` | Used only when running the app outside Docker |
+| `SUPABASE_URL` | Your Supabase project URL |
+| `SUPABASE_KEY` | Publishable key, never a secret or service_role key |
+| `PORT` | 3000 (the run commands set this port directly) |
 
-The password is applied when the database volume is first created. Changing it later requires `docker compose down -v`.
+The database password is applied when the volume is first created. Changing it later requires `docker compose down -v`.
 
-## Endpoints
+## Auth endpoints
+
+| Method | Endpoint | Auth | Success | Errors |
+|---|---|---|---|---|
+| POST | `/auth/signup` | None | 201 | 400 |
+| POST | `/auth/login` | None | 200 | 400, 401 |
+| POST | `/auth/logout` | Bearer token | 204 | 401 |
+| GET | `/protected/profile` | Bearer token | 200 | 401 |
+| GET | `/protected/dashboard` | Bearer token | 200 | 401 |
+| GET | `/public/info` | None | 200 | |
+
+A token is rejected after logout because the server checks it with Supabase on every request.
+
+## Task endpoints
+
+These do not require login.
 
 | Method | Endpoint | Description | Success | Errors |
 |---|---|---|---|---|
@@ -44,10 +72,15 @@ The password is applied when the database volume is first created. Changing it l
 
 A task looks like `{"id": 1, "title": "finish book", "done": true}`. Errors look like `{"error": "Task not found"}`.
 
+## Swagger UI
+
+![Swagger UI with locked routes](screenshots/swagger_auth.png)
+
 ## Example request
 
-![RequestExampe](screenshots/example_request.png)
-This is a sample output of `curl -i http://localhost:3000/tasks`.
+Sample output of `curl -i http://localhost:3000/tasks`:
+
+![Example request](screenshots/example_request.png)
 
 ## Data in the database
 
@@ -59,6 +92,10 @@ docker compose exec db psql -U postgres -d tasks -c "\dt" -c "SELECT * FROM task
 
 ## Project layout
 
-- `main.py`: routes and validation
-- `repository.py`: all database code (parameterized queries)
+- `main.py`: app setup and task routes
+- `repository.py`: all task database code (parameterized queries)
+- `supabase_client.py`: Supabase connection
+- `auth.py`: signup, login and logout
+- `guard.py`: reusable token check
+- `gates.py`: public and protected routes
 - `Dockerfile`, `compose.yaml`: the containerized stack

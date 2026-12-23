@@ -46,7 +46,7 @@ A task looks like `{"id": 1, "title": "finish book", "done": true}`. Errors look
 
 ## Example request
 
-`![RequestExampe](screenshots/example_request.png)`
+![RequestExampe](screenshots/example_request.png)
 This is a sample output of `curl -i http://localhost:3000/tasks`.
 
 ## Data in the database
@@ -55,7 +55,7 @@ This is a sample output of `curl -i http://localhost:3000/tasks`.
 docker compose exec db psql -U postgres -d tasks -c "\dt" -c "SELECT * FROM tasks;"
 ```
 
-`![Tasks in Postgres](screenshots/postgres_data.png)`
+![Tasks in Postgres](screenshots/postgres_data.png)
 
 ## Project layout
 

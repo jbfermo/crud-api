@@ -3,6 +3,8 @@ from fastapi.responses import JSONResponse
 from supabase_auth.errors import AuthApiError, AuthWeakPasswordError
 
 from supabase_client import new_client
+from fastapi import Depends, Response
+from guard import require_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -46,3 +48,8 @@ def login(body: dict):
         "access_token": response.session.access_token,
         "refresh_token": response.session.refresh_token,
     }
+
+@router.post("/logout", status_code=204)
+def logout(auth=Depends(require_user)):
+    new_client().auth.admin.sign_out(auth["token"], "local")
+    return Response(status_code=204)

@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse, Response
+from fastapi import HTTPException
 
 import repository
 import supabase_client
@@ -25,6 +26,10 @@ app = FastAPI(
 
 app.include_router(auth.router)
 app.include_router(gates.router)
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, exc: HTTPException):
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
 # A missing or non-object JSON body is a 400, not FastAPI's default 422
 @app.exception_handler(RequestValidationError)

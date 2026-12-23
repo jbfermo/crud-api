@@ -67,12 +67,14 @@ tasks = [
     }
 ]
 
+def not_found():
+    return JSONResponse(status_code=404, content={"error": "Task not found"})
+
 @app.get("/", description="Returns basic information about the API")
 def read_root():
     return {"name": "Task API",
             "version": "1.0.0",
             "endpoints": ["/tasks"]}
-
 
 @app.get("/health", description="Checks whether the API is running and healthy")
 def health_check():
@@ -84,20 +86,14 @@ def row_to_task(row):
 
 @app.get("/tasks", description="Retrieves all tasks")
 def get_tasks():
-    #return tasks
-    conn = get_connection()
-    rows = conn.execute("SELECT * FROM tasks").fetchall()
-    conn.close()
-    return [row_to_task(row) for row in rows]
+    return repository.list_tasks()
 
 @app.get("/tasks/{task_id}", description="Retrieves a specific task by its ID")
 def get_a_task(task_id: int):
-    conn = get_connection()
-    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
-    conn.close()
-    if row is None:
-        return JSONResponse(status_code=404, content={"error": "Task not found"})
-    return row_to_task(row)
+    task = repository.get_task(task_id)
+    if task is None:
+        return not_found()
+    return task
 
 @app.post("/tasks", status_code=201, description="Creates a new task")
 def create_task(task: dict):

@@ -6,13 +6,15 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse, Response
 
 import repository
+import supabase_client
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    repository.init_db()  # create the table and seed it on first run
+    repository.init_db()
+    supabase_client.check_connection()
+    print("Server running and connected to Supabase")
     yield
-
 
 app = FastAPI(
     title="Task API",

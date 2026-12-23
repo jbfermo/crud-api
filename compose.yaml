@@ -6,6 +6,8 @@ services:
     environment:
       # "db" is the service name below; inside Compose, localhost would be the api container itself
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
     depends_on:
       db:
         condition: service_healthy

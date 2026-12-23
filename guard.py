@@ -1,18 +1,21 @@
-from fastapi import Header, HTTPException
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase_auth.errors import AuthApiError, AuthSessionMissingError
 
 from supabase_client import new_client
 
+# auto_error=False lets us send our own 401 message
+bearer = HTTPBearer(auto_error=False)
 
-def require_user(authorization: str | None = Header(default=None)):
-    parts = (authorization or "").split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
+
+def require_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    if credentials is None:
         raise HTTPException(401, "Access token required")
 
-    token = parts[1]
+    token = credentials.credentials
     try:
         response = new_client().auth.get_user(token)
-    except (AuthApiError, AuthSessionMissingError):  # the second covers logged-out sessions
+    except (AuthApiError, AuthSessionMissingError):
         raise HTTPException(401, "Invalid or expired token")
     if response is None or response.user is None:
         raise HTTPException(401, "Invalid or expired token")
